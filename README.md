@@ -92,6 +92,26 @@ If you don't want to run the script:
 
 ## Customization
 
+### Auto-load (optional)
+
+By default, you type `#` in the chat input and select `obsidian-vault` each time. To make it load automatically in every chat without typing `#`:
+
+1. Open VS Code Settings (`Ctrl+,`)
+2. Search for `chat.codeGeneration.instructions`
+3. Click **Add Item** and add the path to your prompt file:
+   ```
+   .github/prompts/obsidian-vault.prompt.md
+   ```
+
+Or add it directly to your `settings.json`:
+```json
+"github.copilot.chat.codeGeneration.instructions": [
+    { "file": ".github/prompts/obsidian-vault.prompt.md" }
+]
+```
+
+Now every Copilot chat session will automatically have your vault context — no `#` needed.
+
 ### Add your own note types
 
 Create a new template in `templates/` with YAML frontmatter:
