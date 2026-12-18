@@ -3,32 +3,79 @@
     Sets up an Obsidian vault with the ObsidianGHCP folder structure, templates, and VS Code prompt file.
 
 .DESCRIPTION
-    Creates the wiki structure, templates, index files, and installs the Copilot prompt file
-    so GitHub Copilot can act as a knowledge engine for your Obsidian vault.
+    Choose a new private workflow workspace or the original wiki-only layout.
+
+.PARAMETER WorkflowRoot
+    New directory outside this repository for Vault, Brain and workspace prompts/skills.
 
 .PARAMETER VaultPath
     Path to your Obsidian vault folder. Will be created if it doesn't exist.
 
 .PARAMETER PromptScope
     Where to install the prompt file:
-    - "workspace" (default) — installs to .github/prompts/ in the current directory
-    - "global" — installs to ~/AppData/Roaming/Code/User/prompts/ (Windows) or ~/.config/Code/User/prompts/ (Linux/Mac)
+    - "workspace" (default) installs in the current directory
+    - "global" installs to the VS Code user prompt directory
 
 .EXAMPLE
-    .\Setup-Vault.ps1 -VaultPath "C:\Users\YourName\Documents\Obsidian Vault"
-    .\Setup-Vault.ps1 -VaultPath "~/Documents/MyVault" -PromptScope global
+    .\Setup-Vault.ps1 -WorkflowRoot ..\PrivateWorkspace
+    .\Setup-Vault.ps1 -VaultPath ..\Vault -PromptScope global
 #>
 
+[CmdletBinding(DefaultParameterSetName = 'Wiki')]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory, ParameterSetName = 'Workflow')]
+    [string]$WorkflowRoot,
+
+    [Parameter(Mandatory, ParameterSetName = 'Wiki')]
     [string]$VaultPath,
 
+    [Parameter(ParameterSetName = 'Wiki')]
     [ValidateSet("workspace", "global")]
     [string]$PromptScope = "workspace"
 )
 
 $ErrorActionPreference = "Stop"
-$VaultPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($VaultPath)
+$destination = if ($PSCmdlet.ParameterSetName -eq 'Workflow') { $WorkflowRoot } else { $VaultPath }
+$destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($destination)
+$separator = [IO.Path]::DirectorySeparatorChar
+if (($destination.TrimEnd($separator) + $separator).StartsWith(
+    $PSScriptRoot + $separator, [StringComparison]::OrdinalIgnoreCase)) {
+    throw "Choose a private destination outside this repository."
+}
+
+if ($PSCmdlet.ParameterSetName -eq 'Workflow') {
+    if (Test-Path -LiteralPath $destination) {
+        throw "Choose a new directory. Existing workspaces are never overwritten."
+    }
+    New-Item -ItemType Directory -Path $destination | Out-Null
+    Set-Content -LiteralPath (Join-Path $destination '.gitignore') -Value '*' -Encoding ascii
+    foreach ($folder in 'projects', 'journal/daily', 'journal/weekly', 'library', 'archive', 'inbox', 'drafts') {
+        New-Item -ItemType Directory -Path (Join-Path $destination "Vault/$folder") -Force | Out-Null
+    }
+    foreach ($folder in 'Vault', 'Brain', '.github/prompts', '.github/skills') {
+        $source = if ($folder.StartsWith('.github')) { $folder } else { "templates/$folder" }
+        $target = Join-Path $destination $folder
+        New-Item -ItemType Directory -Path $target -Force | Out-Null
+        $sourceRoot = Join-Path $PSScriptRoot $source
+        $filter = switch ($folder) {
+            '.github/prompts' { '*.prompt.md' }
+            '.github/skills' { 'SKILL.md' }
+            default { '*.md' }
+        }
+        Get-ChildItem -LiteralPath $sourceRoot -File -Recurse -Filter $filter |
+            Where-Object { $_.Name -notlike '*.local.*' -and $_.Name -ne 'obsidian-vault.prompt.md' } |
+            ForEach-Object {
+                $relative = $_.FullName.Substring($sourceRoot.Length + 1)
+                $file = Join-Path $target $relative
+                New-Item -ItemType Directory -Path (Split-Path -Parent $file) -Force | Out-Null
+                Copy-Item -LiteralPath $_.FullName -Destination $file
+            }
+    }
+    Write-Host 'Open the workspace in VS Code and only its Vault folder in Obsidian.'
+    return
+}
+
+$VaultPath = $destination
 
 Write-Host "`n=============================================" -ForegroundColor Yellow
 Write-Host "  ObsidianGHCP Vault Setup" -ForegroundColor Yellow
@@ -102,7 +149,6 @@ Recent context summary. Read this first in any new session.
 ## Latest Session: $today
 - Vault created with ObsidianGHCP structure
 - No content ingested yet
-- Vault is at: ``$VaultPath``
 "@
 
     "wiki/log.md" = @"
@@ -300,10 +346,11 @@ if (-not (Test-Path $promptDest)) {
 }
 
 $promptFile = Join-Path $promptDest "obsidian-vault.prompt.md"
-$promptContent = Get-Content $promptSource -Raw
-$promptContent = $promptContent -replace '\{\{VAULT_PATH\}\}', $VaultPath
-$promptContent | Out-File -FilePath $promptFile -Encoding utf8
-Write-Host "  Installed prompt: $promptFile" -ForegroundColor Green
+if (Test-Path -LiteralPath $promptFile) {
+    Write-Warning "Existing prompt preserved. Review it for embedded paths before use."
+} else {
+    Copy-Item -LiteralPath $promptSource -Destination $promptFile
+}
 
 # --- Done ---
 Write-Host "`n=============================================" -ForegroundColor Yellow
@@ -315,7 +362,4 @@ Write-Host "  2. In VS Code Copilot chat, type # and select 'obsidian-vault'" -F
 Write-Host "  3. Try: 'ingest [a topic you're learning]'" -ForegroundColor White
 Write-Host ""
 
-if ($PromptScope -eq "global") {
-    Write-Host "NOTE: If '#obsidian-vault' doesn't appear, add this to VS Code settings:" -ForegroundColor Cyan
-    Write-Host '  "chat.promptFilesLocations": { "~/AppData/Roaming/Code/User/prompts": true }' -ForegroundColor Cyan
-}
+Write-Host "Select the private wiki folder explicitly in chat; its path is not stored in the prompt."

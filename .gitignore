@@ -7,8 +7,32 @@ __pycache__/
 Thumbs.db
 
 # Obsidian
-.obsidian/workspace.json
-.obsidian/workspace-mobile.json
+.obsidian/
+.trash/
+.smart-env/
+
+# Private workspace, legacy vault and source exports
+Vault/
+Brain/
+!templates/Vault/
+!templates/Brain/
+PrivateWorkspace/
+wiki/
+daily/
+inbox/
+exports/
+attachments/
+*.local.*
+.env*
+*.ics
+*.eml
+*.msg
+*.mbox
+*.pst
+*.vtt
+*.srt
+*.log
+.github/prompts/obsidian-vault.prompt.md
 
 # VS Code
 .vscode/
