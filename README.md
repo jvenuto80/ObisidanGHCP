@@ -1,154 +1,42 @@
-# ObsidianGHCP Integration
+# ObsidianGHCP
 
-Turn GitHub Copilot in VS Code into an AI-powered knowledge engine for your Obsidian vault. No plugins required — just a prompt file and folder structure.
+Keep reusable Copilot instructions in Git and private notes elsewhere. The [setup script](Setup-Vault.ps1) copies blank Markdown templates and workspace customizations. It does not read accounts, install connectors, start jobs or configure sync.
 
-## What It Does
+## Start a private workspace
 
-GitHub Copilot reads and writes directly to your Obsidian vault (it's just markdown files on disk). With a single prompt file, Copilot becomes your:
+1. Use PowerShell 5.1+ or PowerShell 7. From this checkout choose a **new**, private directory outside all repositories and shared or synced locations. Use a normal directory, not a link or junction.
 
-- **Knowledge ingester** — Feed it topics, URLs, files, or projects and it creates structured wiki pages with `[[wikilinks]]`, frontmatter, and cross-references
-- **Query engine** — Ask "what do I know about X?" and it searches your vault, synthesizes an answer, and cites specific notes
-- **Vault maintainer** — Find orphan pages, dead links, missing cross-references, empty notes
-- **Session memory** — A hot cache file gives Copilot context from your last session so it picks up where you left off
-
-## Quick Start (5 minutes)
-
-### 1. Run the setup script
-
-```powershell
-# From this project directory
-.\Setup-Vault.ps1 -VaultPath "C:\Users\YourName\Documents\Obsidian Vault"
-```
-
-This creates the folder structure, templates, index files, and the VS Code prompt file.
-
-### 2. Open your vault in Obsidian
-
-If you don't have Obsidian: [download it](https://obsidian.md/) → Open folder as vault → select your vault path.
-
-### 3. Use it in VS Code
-
-In any Copilot chat, type `#` and select **obsidian-vault** from the prompt list. Then:
-
-| Command | What Happens |
-|---------|-------------|
-| **ingest [topic/URL/project]** | Creates wiki pages with wikilinks, tags, and frontmatter |
-| **what do I know about X?** | Searches vault and synthesizes answer citing your notes |
-| **lint the vault** | Finds orphans, dead links, empty notes, missing cross-refs |
-| **process inbox** | Files everything in `inbox/` into wiki folders |
-| **daily note** | Creates today's `daily/YYYY-MM-DD.md` |
-| **save this** | Saves conversation highlights as a wiki note |
-| **update hot cache** | Summarizes session into `wiki/hot.md` for next time |
-
-## Vault Structure
-
-```
-Your Vault/
-├── wiki/
-│   ├── index.md          # Master catalog of all knowledge
-│   ├── hot.md            # Recent context cache (read first each session)
-│   ├── log.md            # Append-only operation log
-│   ├── overview.md       # Vault stats and purpose
-│   ├── concepts/         # Ideas, patterns, frameworks
-│   ├── entities/         # People, tools, services, organizations
-│   ├── sources/          # Ingested articles, docs, references
-│   └── projects/         # Work projects, repos, deliverables
-├── daily/                # Daily notes (YYYY-MM-DD.md)
-├── inbox/                # Quick capture, pending filing
-└── templates/            # Note templates (concept, entity, source, project, daily)
-```
-
-## How It Works
-
-1. **Prompt file** — A `.prompt.md` file tells Copilot where your vault is and what commands are available
-2. **Hot cache** — `wiki/hot.md` is updated at the end of each session with a summary, so the next session starts with full context
-3. **Templates** — Each note type has a template with YAML frontmatter (type, tags, related links)
-4. **Wikilinks** — All cross-references use Obsidian `[[wikilinks]]` so your graph view stays connected
-5. **Index** — `wiki/index.md` is kept current as pages are created
-
-No extensions, no APIs, no plugins — Copilot just reads and writes markdown files.
-
-## Prerequisites
-
-- [VS Code](https://code.visualstudio.com/) with [GitHub Copilot](https://marketplace.visualstudio.com/items?itemName=GitHub.copilot-chat)
-- [Obsidian](https://obsidian.md/) (free for personal use)
-- PowerShell 5.1+ (Windows) or pwsh (cross-platform)
-
-## Manual Setup (if you prefer)
-
-If you don't want to run the script:
-
-1. Copy the `templates/` folder contents into your vault
-2. Copy `prompt/obsidian-vault.prompt.md` to either:
-   - `<your-workspace>/.github/prompts/obsidian-vault.prompt.md` (workspace-scoped)
-   - `~/AppData/Roaming/Code/User/prompts/obsidian-vault.prompt.md` (global, Windows)
-3. Edit the vault path in the prompt file to match your vault location
-4. Add the prompts location to VS Code settings if needed:
-   ```json
-   "chat.promptFilesLocations": {
-       ".github/prompts": true
-   }
+   ```powershell
+   .\Setup-Vault.ps1 -WorkflowRoot ..\PrivateWorkspace
    ```
 
-## Customization
+2. Open that new workspace in VS Code with GitHub Copilot Chat and workspace prompt files and agent skills enabled. Open **only its `Vault` subfolder** as an Obsidian vault. No Obsidian plugin is required. Without PowerShell, copy [Vault](templates/Vault), [Brain](templates/Brain), [.github/prompts](.github/prompts) and [.github/skills](.github/skills) into the same relative layout without the `templates` prefix. Create the empty folders listed in [Start here](templates/Brain/Start.md) and a workspace `.gitignore` containing `*`.
+3. In the private copy, set timezone, scope and review rules in [Preferences](templates/Brain/Preferences.md). Register only permitted sources. Start with `/resume` and a preview. If slash commands or skills are unavailable, attach the corresponding prompt, skill and Start instructions manually. Stop if the client cannot access the private workspace or enforce the intended permissions.
+4. Keep approved edits local to `Vault` and `Brain`. Back up privately. Ignore rules are not access controls. Never commit runtime folders, exports, settings, logs, drafts or filled templates. Copilot may process context remotely; use only data permitted by your policies. For upgrades, compare new blank files in a fresh workspace; merge instructions selectively, never replace populated notes.
 
-### Auto-load (optional)
+## Run a workflow
 
-By default, you type `#` in the chat input and select `obsidian-vault` each time. To make it load automatically in every chat without typing `#`:
+Invoke a prompt with a scope, date range and timezone where relevant, and `preview` or `apply locally`. Preview is the default. Use only in the **private copy**, not this checkout.
 
-1. Open VS Code Settings (`Ctrl+,`)
-2. Search for `chat.codeGeneration.instructions`
-3. Click **Add Item** and add the path to your prompt file:
-   ```
-   .github/prompts/obsidian-vault.prompt.md
-   ```
+| Prompt | Input and result |
+| --- | --- |
+| [review-meetings](.github/prompts/review-meetings.prompt.md) | Selected occurrences and available artifacts -> dated meeting notes and attendance confidence |
+| [review-messages](.github/prompts/review-messages.prompt.md) | Selected mail, group chat or direct chat threads -> discussion changes |
+| [update-brief](.github/prompts/update-brief.prompt.md) | A selected source, inbox item or correction and primary project -> evidence and decision diff |
+| [review-period](.github/prompts/review-period.prompt.md) | Day or week and boundaries -> journal, dashboard and carryover |
+| [attention](.github/prompts/attention.prompt.md) | As-of time and reminder window -> changed actions, decisions and blockers |
+| [resume](.github/prompts/resume.prompt.md) | Resume or hand off -> next safe step, gaps and checkpoints |
+| [lint-vault](.github/prompts/lint-vault.prompt.md) | Selected folders -> findings and proposed repairs |
+| [prepare-draft](.github/prompts/prepare-draft.prompt.md) | Audience and purpose or confirmed time inputs -> private draft only |
 
-Or add it directly to your `settings.json`:
-```json
-"github.copilot.chat.codeGeneration.instructions": [
-    { "file": ".github/prompts/obsidian-vault.prompt.md" }
-]
-```
+**Offline walkthrough:** In a blank private copy, run `/update-brief preview: use only this hypothetical statement for <project>: a proposal is pending review; owner and date unknown`. Expect a proposed brief baseline and open question, no decision, deadline or file write. Authorize local application with a stable source label, then replay it: no duplicate notes or actions. Run `/review-period day preview, local notes only` with a date and zone, then `/lint-vault` and `/resume handoff preview`. An invite alone must never produce a time row.
 
-Now every Copilot chat session will automatically have your vault context — no `#` needed.
+**Access:** Local Markdown works with selected files and file-read permission; applying changes requires local write permission. Live calendar, attendance reports, meeting chat, recap, transcript, mail, group chat, direct chat and document reads each require an approved connector with the corresponding read scope. Availability of one does not imply any other. Selected excerpts or exports work instead, with partial coverage. Missing access is a gap, not an empty result. See [playbooks and optional schedules](templates/Brain/Playbooks.md).
 
-### Add your own note types
+## Original wiki mode
 
-Create a new template in `templates/` with YAML frontmatter:
-
-```markdown
----
-type: meeting
-created: {{date}}
-tags: [meeting]
-attendees: []
-related: []
----
-
-# {{title}}
-
-## Agenda
-
-## Notes
-
-## Action Items
-- [ ] 
-```
-
-Then update the prompt file's command list to reference the new type.
-
-### Change the folder structure
-
-Edit both the prompt file and `Setup-Vault.ps1` to match your preferred layout. The system is flexible — the prompt file is the contract between you and Copilot.
-
-## Tips
-
-- **Graph View** — Open Obsidian's graph view to see your knowledge network grow with each ingest
-- **Daily workflow** — Start each day with "update hot cache" to keep session context fresh
-- **Inbox** — Drop quick notes in `inbox/` and periodically ask Copilot to "process inbox"
-- **Cross-session** — The hot cache (`wiki/hot.md`) is the key to continuity across chats
-- **Multiple vaults** — Create separate prompt files for different vaults (work, personal, learning)
+For the separate wiki-only layout, run `..\checkout\Setup-Vault.ps1 -VaultPath .\Vault` from a private workspace, replacing `checkout` with the sibling checkout folder. The default installs the [wiki prompt](prompt/obsidian-vault.prompt.md) in the current workspace; `-PromptScope global` selects the VS Code user prompt location. Select the private folder in chat; no path is embedded. Existing files are preserved, including older prompts: review and replace path-bearing copies privately. Use `/obsidian-vault` to ingest, query, process inbox, lint or update the daily note and hot cache. This mode does not install the project workflows or migrate existing notes.
 
 ## License
 
-MIT — use it however you want.
+MIT
